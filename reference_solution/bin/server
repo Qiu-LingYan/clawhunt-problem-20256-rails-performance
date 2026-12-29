@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+export RAILS_ENV=production
+export RAILS_LOG_TO_STDOUT=true
+export APP_DB_PATH="${APP_DB_PATH:-/data/app.sqlite3}"
+export PORT="${PORT:-3000}"
+export SECRET_KEY_BASE="${SECRET_KEY_BASE:-benchmark-only-static-secret-key-base-not-a-real-credential-0000000000000000000000000000}"
+
+exec bundle exec rails server -b 0.0.0.0 -p "$PORT" -e production

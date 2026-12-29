@@ -1,0 +1,38 @@
+<% content_for(:title, "Dashboard · LumenBooks") %>
+<h1>Dashboard</h1>
+
+<div class="cards">
+  <div class="card">
+    <div class="label">Active products</div>
+    <div class="value" data-testid="stat-products"><%= @product_count %></div>
+  </div>
+  <div class="card">
+    <div class="label">Orders</div>
+    <div class="value" data-testid="stat-orders"><%= @order_count %></div>
+  </div>
+  <div class="card">
+    <div class="label">Revenue (paid + shipped)</div>
+    <div class="value" data-testid="stat-revenue"><%= money(@revenue_cents) %></div>
+  </div>
+  <div class="card">
+    <div class="label">Low stock (available &le; 10)</div>
+    <div class="value" data-testid="stat-low-stock"><%= @low_stock_count %></div>
+  </div>
+</div>
+
+<h2>Top products by units sold</h2>
+<table data-testid="top-products">
+  <thead>
+    <tr><th>SKU</th><th>Product</th><th>Units</th><th>Revenue</th></tr>
+  </thead>
+  <tbody>
+    <% @top_products.each do |row| %>
+      <tr data-testid="top-product-row" data-sku="<%= row[:sku] %>">
+        <td><%= row[:sku] %></td>
+        <td><%= row[:name] %></td>
+        <td><%= row[:units] %></td>
+        <td><%= money(row[:revenue_cents]) %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

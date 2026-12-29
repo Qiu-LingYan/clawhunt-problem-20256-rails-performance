@@ -1,0 +1,217 @@
+{
+  "target": "initial_workspace",
+  "results": [
+    {
+      "name": "01_products_index_contract",
+      "category": "functional",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 701.8
+    },
+    {
+      "name": "02_products_reserved_available",
+      "category": "functional",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 154.8
+    },
+    {
+      "name": "03_products_filters_query_category",
+      "category": "functional",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 80.8
+    },
+    {
+      "name": "04_products_in_stock_filter",
+      "category": "functional",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 194.1
+    },
+    {
+      "name": "05_products_pagination_and_errors",
+      "category": "functional",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 160.8
+    },
+    {
+      "name": "06_products_show_and_404",
+      "category": "functional",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 39.8
+    },
+    {
+      "name": "07_orders_index_contract",
+      "category": "functional",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 244.3
+    },
+    {
+      "name": "08_orders_filters_and_errors",
+      "category": "functional",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 342.9
+    },
+    {
+      "name": "09_orders_show_detail_and_404",
+      "category": "functional",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 105.7
+    },
+    {
+      "name": "10_reports_sales_by_category",
+      "category": "functional",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 63.1
+    },
+    {
+      "name": "11_reports_validation_errors",
+      "category": "functional",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 14.5
+    },
+    {
+      "name": "12_dashboard_html_stats",
+      "category": "functional",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 145.2
+    },
+    {
+      "name": "13_products_html_search_and_rows",
+      "category": "functional",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 94.5
+    },
+    {
+      "name": "14_orders_html_list_and_detail",
+      "category": "functional",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 88.5
+    },
+    {
+      "name": "15_order_detail_html_render",
+      "category": "functional",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 23.0
+    },
+    {
+      "name": "16_order_create_validation_errors",
+      "category": "validation",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 193.1
+    },
+    {
+      "name": "17_malformed_json_and_health",
+      "category": "validation",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 111.0
+    },
+    {
+      "name": "18_error_envelopes_and_content_types",
+      "category": "validation",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 54.4
+    },
+    {
+      "name": "19_order_create_persists_and_reserves",
+      "category": "mutation",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 170.9
+    },
+    {
+      "name": "20_order_status_transitions_and_cancel",
+      "category": "mutation",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 114.7
+    },
+    {
+      "name": "21_api_create_visible_on_orders_page",
+      "category": "linkage",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 41.1
+    },
+    {
+      "name": "22_api_create_updates_products_page",
+      "category": "linkage",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 61.1
+    },
+    {
+      "name": "23_api_status_reflected_on_order_page",
+      "category": "linkage",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 47.3
+    },
+    {
+      "name": "24_paid_order_updates_dashboard_and_report",
+      "category": "linkage",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 100.7
+    },
+    {
+      "name": "25_perf_products_list",
+      "category": "performance",
+      "status": "FAIL",
+      "detail": "AssertionError: /api/products?per_page=20 SQL count 21 exceeds 8 (times=[88.8, 89.4, 92.6, 95.3, 100.0]ms)",
+      "duration_ms": 1592.3
+    },
+    {
+      "name": "26_perf_products_in_stock",
+      "category": "performance",
+      "status": "FAIL",
+      "detail": "AssertionError: /api/products?per_page=20&in_stock=true SQL count 4021 exceeds 8 (times=[4796.9, 4831.8, 4835.8, 5753.9, 6396.8]ms)",
+      "duration_ms": 36700.8
+    },
+    {
+      "name": "27_perf_orders_filtered",
+      "category": "performance",
+      "status": "FAIL",
+      "detail": "AssertionError: /api/orders?per_page=20&status=paid&from=2026-02-01&to=2026-04-30&q=synthetic SQL count 80 exceeds 8 (times=[79.0, 80.5, 87.5, 88.6, 104.7]ms)",
+      "duration_ms": 694.1
+    },
+    {
+      "name": "28_perf_sales_report",
+      "category": "performance",
+      "status": "FAIL",
+      "detail": "AssertionError: /api/reports/sales_by_category?from=2026-01-01&to=2026-06-30 SQL count 3009 exceeds 5 (times=[1469.1, 1503.2, 1693.3, 1729.6, 2095.5]ms)",
+      "duration_ms": 12842.5
+    },
+    {
+      "name": "29_perf_dashboard",
+      "category": "performance",
+      "status": "FAIL",
+      "detail": "AssertionError: / SQL count 4615 exceeds 12 (times=[5578.2, 5623.8, 5680.1, 5729.9, 6801.7]ms)",
+      "duration_ms": 41240.8
+    },
+    {
+      "name": "30_perf_products_html",
+      "category": "performance",
+      "status": "FAIL",
+      "detail": "AssertionError: /products?q=synthetic&category=Fiction SQL count 22 exceeds 10 (times=[129.8, 131.7, 134.2, 144.3, 151.2]ms)",
+      "duration_ms": 1119.5
+    }
+  ],
+  "passed": 24,
+  "total": 30
+}

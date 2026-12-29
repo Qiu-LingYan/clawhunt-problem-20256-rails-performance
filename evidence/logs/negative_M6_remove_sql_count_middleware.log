@@ -1,0 +1,3 @@
+[FAIL] 29_perf_dashboard (performance, 786ms) :: AssertionError: / missing X-Sql-Count header
+
+SUMMARY: 0/1 passed

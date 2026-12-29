@@ -1,0 +1,3 @@
+[FAIL] 02_products_reserved_available (functional, 166ms) :: AssertionError: product 3 reserved expected 1 got 5
+
+SUMMARY: 0/1 passed

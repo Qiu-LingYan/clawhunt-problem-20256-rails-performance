@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title><%= content_for(:title) || "LumenBooks Order Hub" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= csrf_meta_tags %>
+    <style>
+      body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f4f5f8; color: #1c2331; }
+      header { background: #16233a; color: #fff; padding: 14px 28px; display: flex; align-items: center; gap: 26px; }
+      header .brand { font-weight: 700; font-size: 18px; letter-spacing: 0.3px; }
+      header a { color: #c9d6ea; text-decoration: none; font-size: 14px; }
+      header a:hover { color: #fff; }
+      main { max-width: 1080px; margin: 26px auto; padding: 0 20px; }
+      h1 { font-size: 24px; margin: 0 0 18px; }
+      h2 { font-size: 17px; margin: 26px 0 10px; }
+      .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+      .card { background: #fff; border: 1px solid #e1e6ef; border-radius: 10px; padding: 16px 18px; }
+      .card .label { color: #6b7890; font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; }
+      .card .value { font-size: 26px; font-weight: 700; margin-top: 6px; }
+      table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e1e6ef; border-radius: 10px; overflow: hidden; }
+      th { text-align: left; font-size: 12px; color: #6b7890; text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 12px; background: #f8f9fc; border-bottom: 1px solid #e1e6ef; }
+      td { padding: 10px 12px; border-bottom: 1px solid #eef1f6; font-size: 14px; }
+      tr:last-child td { border-bottom: none; }
+      .badge { display: inline-block; border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 600; background: #e8edf5; color: #33455e; }
+      .badge.pending { background: #fff3d6; color: #8a5a00; }
+      .badge.paid { background: #dbecff; color: #124f92; }
+      .badge.shipped { background: #dcf5e6; color: #17633a; }
+      .badge.cancelled { background: #f7e0e0; color: #8b2222; }
+      .badge.lost { background: #f7e0e0; color: #8b2222; }
+      form.filters { display: flex; gap: 10px; margin-bottom: 16px; }
+      input[type=text], select { padding: 8px 10px; border: 1px solid #cfd7e4; border-radius: 7px; font-size: 14px; }
+      button { padding: 8px 14px; border: none; border-radius: 7px; background: #2457c5; color: #fff; font-size: 14px; cursor: pointer; }
+      .muted { color: #6b7890; font-size: 13px; }
+      a.row-link { color: #2457c5; text-decoration: none; font-weight: 600; }
+      .totals { margin-top: 14px; background: #fff; border: 1px solid #e1e6ef; border-radius: 10px; padding: 14px 18px; width: 320px; margin-left: auto; }
+      .totals .line { display: flex; justify-content: space-between; padding: 4px 0; font-size: 14px; }
+      .totals .line.total { font-weight: 700; border-top: 1px solid #e1e6ef; margin-top: 6px; padding-top: 8px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <span class="brand">LumenBooks Order Hub</span>
+      <a href="/" data-testid="nav-dashboard">Dashboard</a>
+      <a href="/orders" data-testid="nav-orders">Orders</a>
+      <a href="/products" data-testid="nav-products">Products</a>
+    </header>
+    <main>
+      <%= yield %>
+    </main>
+  </body>
+</html>

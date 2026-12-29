@@ -1,0 +1,3 @@
+[FAIL] 05_products_pagination_and_errors (functional, 170ms) :: AssertionError: pagination page 2 wrong
+
+SUMMARY: 0/1 passed

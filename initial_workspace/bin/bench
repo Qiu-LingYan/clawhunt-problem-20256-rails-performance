@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+export RAILS_ENV="${RAILS_ENV:-production}"
+
+case "${1:-}" in
+  migrate)
+    bundle exec rails db:migrate
+    ;;
+  seed)
+    mode="${2:-functional}"
+    SEED_MODE="$mode" bundle exec rails runner 'load Rails.root.join("db/bench_seed.rb")'
+    ;;
+  *)
+    echo "usage: bin/bench migrate | seed <functional|benchmark>" >&2
+    exit 2
+    ;;
+esac

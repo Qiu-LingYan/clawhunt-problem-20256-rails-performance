@@ -1,0 +1,30 @@
+<% content_for(:title, "#{@order.number} · LumenBooks") %>
+<h1><%= @order.number %> <span class="badge <%= @order.status %>"><%= @order.status %></span></h1>
+<p class="muted">
+  Customer: <strong data-testid="order-customer"><%= @order.customer.name %></strong>
+  &lt;<%= @order.customer.email %>&gt; &middot; created <%= @order.created_at.utc.strftime("%Y-%m-%d %H:%M UTC") %>
+</p>
+
+<table data-testid="order-detail">
+  <thead>
+    <tr><th>SKU</th><th>Product</th><th>Qty</th><th>Unit price</th><th>Line total</th></tr>
+  </thead>
+  <tbody>
+    <% @items.each do |item| %>
+      <% product = item.product %>
+      <tr data-testid="order-item-row" data-product-sku="<%= product.sku %>">
+        <td><%= product.sku %></td>
+        <td><%= product.name %></td>
+        <td><%= item.quantity %></td>
+        <td><%= money(item.unit_price_cents) %></td>
+        <td><%= money(item.line_total_cents) %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+
+<div class="totals">
+  <div class="line"><span>Subtotal</span><span><%= money(@order.subtotal_cents) %></span></div>
+  <div class="line"><span>Tax (8%)</span><span><%= money(@order.tax_cents) %></span></div>
+  <div class="line total"><span>Total</span><span data-testid="order-total"><%= money(@order.total_cents) %></span></div>
+</div>

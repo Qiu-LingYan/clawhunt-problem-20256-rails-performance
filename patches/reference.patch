@@ -1,0 +1,423 @@
+diff -ruN '--exclude=storage' '--exclude=tmp' '--exclude=log' initial_workspace/app/controllers/api/orders_controller.rb reference_solution/app/controllers/api/orders_controller.rb
+--- initial_workspace/app/controllers/api/orders_controller.rb	2026-12-29 21:35:37.043328331 +0800
++++ reference_solution/app/controllers/api/orders_controller.rb	2026-12-29 22:08:14.136590021 +0800
+@@ -30,37 +30,43 @@
+         return render_error("invalid_date", "from must not be after to", 422)
+       end
+ 
+-      orders = Order.order(created_at: :desc, id: :desc).to_a
+-
+-      if status_filter.present?
+-        orders = orders.select { |order| order.status == status_filter }
+-      end
++      scope = Order.all
++      scope = scope.where(status: status_filter) if status_filter.present?
+ 
+       if from_date
+         from_time = Time.utc(from_date.year, from_date.month, from_date.day)
+-        orders = orders.select { |order| order.created_at >= from_time }
++        scope = scope.where("orders.created_at >= ?", from_time)
+       end
+ 
+       if to_date
+         to_time = Time.utc(to_date.year, to_date.month, to_date.day) + 1.day - 1.second
+-        orders = orders.select { |order| order.created_at <= to_time }
++        scope = scope.where("orders.created_at <= ?", to_time)
+       end
+ 
+       if params[:q].present?
+         needle = params[:q].to_s.strip.downcase
+         if needle.present?
+-          orders = orders.select do |order|
+-            customer = order.customer
+-            customer.name.downcase.include?(needle) ||
+-              customer.email.downcase.include?(needle) ||
+-              order.number.downcase == needle
++          pattern = "%#{ActiveRecord::Base.sanitize_sql_like(needle)}%"
++          conditions = [
++            "LOWER(customers.name) LIKE ? ESCAPE '\\'",
++            "LOWER(customers.email) LIKE ? ESCAPE '\\'"
++          ]
++          binds = [ pattern, pattern ]
++          if (match = needle.match(/\Aord-(\d{6})\z/))
++            conditions << "orders.id = ?"
++            binds << match[1].to_i
+           end
++          scope = scope.joins(:customer).where(conditions.join(" OR "), *binds)
+         end
+       end
+ 
+-      total = orders.size
++      total = scope.count
+       total_pages = (total + per_page - 1) / per_page
+-      page_items = orders.slice((page - 1) * per_page, per_page) || []
++      page_items = scope.order(created_at: :desc, id: :desc)
++                        .includes(:customer, :order_items)
++                        .offset((page - 1) * per_page)
++                        .limit(per_page)
++                        .to_a
+ 
+       render json: {
+         items: page_items.map { |order| summary_json(order) },
+@@ -72,7 +78,7 @@
+     end
+ 
+     def show
+-      order = Order.find(params[:id])
++      order = Order.includes(:customer, order_items: :product).find(params[:id])
+       render json: detail_json(order)
+     end
+ 
+@@ -107,13 +113,17 @@
+         normalized << [ product_id, quantity ]
+       end
+ 
++      product_ids = normalized.map(&:first)
++      products = Product.where(id: product_ids).index_by(&:id)
++      reserved = Product.reserved_quantities(product_ids)
++
+       lines = []
+       normalized.each do |product_id, quantity|
+-        product = Product.find_by(id: product_id)
++        product = products[product_id]
+         return render_error("product_not_found", "product #{product_id} does not exist", 422) if product.nil?
+         return render_error("product_unavailable", "product #{product_id} is not available", 422) unless product.active
+ 
+-        available = product.stock - product.reserved_quantity
++        available = product.stock - reserved.fetch(product_id, 0)
+         if quantity > available
+           return render_error("insufficient_stock", "product #{product_id} has only #{available} available", 422)
+         end
+@@ -131,7 +141,7 @@
+       tax = Order.tax_for(subtotal)
+       total = subtotal + tax
+ 
+-      order = nil
++      order_id = nil
+       ActiveRecord::Base.transaction do
+         order = Order.create!(
+           customer: customer,
+@@ -148,13 +158,15 @@
+             line_total_cents: line[:line_total_cents]
+           )
+         end
++        order_id = order.id
+       end
+ 
+-      render json: detail_json(order.reload), status: 201
++      order = Order.includes(:customer, order_items: :product).find(order_id)
++      render json: detail_json(order), status: 201
+     end
+ 
+     def status
+-      order = Order.find(params[:id])
++      order = Order.includes(:customer, order_items: :product).find(params[:id])
+       payload = parse_json_body
+       target = payload["status"]
+ 
+@@ -185,7 +197,7 @@
+           email: customer.email
+         },
+         status: order.status,
+-        item_count: order.order_items.sum(:quantity),
++        item_count: order.order_items.sum(&:quantity),
+         total_cents: order.total_cents,
+         created_at: order.created_at.utc.iso8601
+       }
+@@ -193,7 +205,12 @@
+ 
+     def detail_json(order)
+       customer = order.customer
+-      items = order.order_items.order(:id).map do |item|
++      items = if order.order_items.loaded?
++        order.order_items.sort_by(&:id)
++      else
++        order.order_items.order(:id).to_a
++      end
++      items = items.map do |item|
+         product = item.product
+         {
+           product_id: item.product_id,
+diff -ruN '--exclude=storage' '--exclude=tmp' '--exclude=log' initial_workspace/app/controllers/api/products_controller.rb reference_solution/app/controllers/api/products_controller.rb
+--- initial_workspace/app/controllers/api/products_controller.rb	2026-12-29 21:35:36.998328761 +0800
++++ reference_solution/app/controllers/api/products_controller.rb	2026-12-29 22:07:45.477760742 +0800
+@@ -4,32 +4,30 @@
+       page, per_page = pagination_params
+       return render_error("invalid_pagination", "page must be >= 1 and per_page must be between 1 and 100", 422) if page.nil?
+ 
+-      products = Product.where(active: true).order(:sku).to_a
++      in_stock = params[:in_stock].to_s
++      if params[:in_stock].present? && !%w[true false].include?(in_stock)
++        return render_error("invalid_filter", "in_stock must be true or false", 422)
++      end
+ 
++      scope = Product.where(active: true)
+       if params[:q].present?
+-        needle = params[:q].to_s.downcase
+-        products = products.select do |product|
+-          product.sku.downcase.include?(needle) || product.name.downcase.include?(needle)
+-        end
++        pattern = "%#{Product.sanitize_sql_like(params[:q].to_s.downcase)}%"
++        scope = scope.where("LOWER(sku) LIKE ? ESCAPE '\\' OR LOWER(name) LIKE ? ESCAPE '\\'", pattern, pattern)
+       end
+-
+       if params[:category].present?
+-        category = params[:category].to_s.downcase
+-        products = products.select { |product| product.category.downcase == category }
++        scope = scope.where("LOWER(category) = ?", params[:category].to_s.downcase)
+       end
+-
+-      if params[:in_stock].present?
+-        in_stock = params[:in_stock].to_s
+-        return render_error("invalid_filter", "in_stock must be true or false", 422) unless %w[true false].include?(in_stock)
+-        products = products.select { |product| product.available_quantity > 0 } if in_stock == "true"
++      if in_stock == "true"
++        scope = scope.where("products.stock > #{Product.reserved_subquery_sql}")
+       end
+ 
+-      total = products.size
++      total = scope.count
+       total_pages = (total + per_page - 1) / per_page
+-      page_items = products.slice((page - 1) * per_page, per_page) || []
++      page_items = scope.order(:sku).offset((page - 1) * per_page).limit(per_page).to_a
++      reserved = Product.reserved_quantities(page_items.map(&:id))
+ 
+       render json: {
+-        items: page_items.map(&:as_api_json),
++        items: page_items.map { |product| product.as_api_json(reserved.fetch(product.id, 0)) },
+         page: page,
+         per_page: per_page,
+         total: total,
+diff -ruN '--exclude=storage' '--exclude=tmp' '--exclude=log' initial_workspace/app/controllers/api/reports_controller.rb reference_solution/app/controllers/api/reports_controller.rb
+--- initial_workspace/app/controllers/api/reports_controller.rb	2026-12-29 21:35:37.133327472 +0800
++++ reference_solution/app/controllers/api/reports_controller.rb	2026-12-29 22:07:45.480760830 +0800
+@@ -9,23 +9,20 @@
+       from_time = Time.utc(from_date.year, from_date.month, from_date.day)
+       to_time = Time.utc(to_date.year, to_date.month, to_date.day) + 1.day - 1.second
+ 
+-      orders = Order.all.to_a.select do |order|
+-        %w[paid shipped].include?(order.status) &&
+-          order.created_at >= from_time &&
+-          order.created_at <= to_time
+-      end
++      rows = OrderItem.joins(:order, :product)
++                      .where(orders: { status: %w[paid shipped], created_at: from_time..to_time })
++                      .group("products.category")
++                      .pluck(
++                        "products.category",
++                        Arel.sql("SUM(order_items.quantity)"),
++                        Arel.sql("SUM(order_items.line_total_cents)")
++                      )
++                      .sort_by(&:first)
+ 
+-      totals = {}
+-      orders.each do |order|
+-        order.order_items.each do |item|
+-          product = item.product
+-          entry = totals[product.category] ||= { category: product.category, units: 0, revenue_cents: 0 }
+-          entry[:units] += item.quantity
+-          entry[:revenue_cents] += item.line_total_cents
+-        end
++      categories = rows.map do |category, units, revenue_cents|
++        { category: category, units: units.to_i, revenue_cents: revenue_cents.to_i }
+       end
+ 
+-      categories = totals.values.sort_by { |entry| entry[:category] }
+       render json: {
+         from: from_date.iso8601,
+         to: to_date.iso8601,
+diff -ruN '--exclude=storage' '--exclude=tmp' '--exclude=log' initial_workspace/app/controllers/dashboard_controller.rb reference_solution/app/controllers/dashboard_controller.rb
+--- initial_workspace/app/controllers/dashboard_controller.rb	2026-12-29 21:36:18.673943629 +0800
++++ reference_solution/app/controllers/dashboard_controller.rb	2026-12-29 22:07:45.471760565 +0800
+@@ -2,29 +2,34 @@
+   LOW_STOCK_THRESHOLD = 10
+ 
+   def show
++    paid_statuses = %w[paid shipped]
++
+     @product_count = Product.where(active: true).count
+     @order_count = Order.count
+-    @revenue_cents = Order.where(status: %w[paid shipped]).to_a.sum { |order| order.total_cents }
+-    @low_stock_count = Product.where(active: true).to_a.count { |product| product.available_quantity <= LOW_STOCK_THRESHOLD }
++    @revenue_cents = Order.where(status: paid_statuses).sum(:total_cents)
+ 
+-    units_by_product = Hash.new(0)
+-    revenue_by_product = Hash.new(0)
+-    Order.where(status: %w[paid shipped]).each do |order|
+-      order.order_items.each do |item|
+-        units_by_product[item.product_id] += item.quantity
+-        revenue_by_product[item.product_id] += item.line_total_cents
+-      end
+-    end
++    reserved_sql = Product.reserved_subquery_sql
++    @low_stock_count = Product.where(active: true)
++                              .where("#{reserved_sql} >= products.stock - ?", LOW_STOCK_THRESHOLD)
++                              .count
+ 
+-    products = Product.where(id: units_by_product.keys).index_by(&:id)
+-    @top_products = units_by_product.map do |product_id, units|
+-      product = products.fetch(product_id)
++    @top_products = OrderItem.joins(:order, :product)
++                             .where(orders: { status: paid_statuses })
++                             .group("products.id", "products.sku", "products.name")
++                             .select(
++                               "products.sku AS sku, products.name AS name, " \
++                               "SUM(order_items.quantity) AS units, " \
++                               "SUM(order_items.line_total_cents) AS revenue_cents"
++                             )
++                             .order(Arel.sql("SUM(order_items.quantity) DESC"), Arel.sql("products.sku ASC"))
++                             .limit(5)
++                             .map do |row|
+       {
+-        sku: product.sku,
+-        name: product.name,
+-        units: units,
+-        revenue_cents: revenue_by_product[product_id]
++        sku: row.sku,
++        name: row.name,
++        units: row.units.to_i,
++        revenue_cents: row.revenue_cents.to_i
+       }
+-    end.sort_by { |row| [ -row[:units], row[:sku] ] }.first(5)
++    end
+   end
+ end
+diff -ruN '--exclude=storage' '--exclude=tmp' '--exclude=log' initial_workspace/app/controllers/orders_controller.rb reference_solution/app/controllers/orders_controller.rb
+--- initial_workspace/app/controllers/orders_controller.rb	2026-12-29 21:35:37.200326832 +0800
++++ reference_solution/app/controllers/orders_controller.rb	2026-12-29 22:07:45.473760623 +0800
+@@ -3,14 +3,17 @@
+ 
+   def index
+     @page = [ params[:page].to_i, 1 ].max
+-    all_orders = Order.order(created_at: :desc, id: :desc).to_a
+-    @total_count = all_orders.size
++    scope = Order.order(created_at: :desc, id: :desc)
++    @total_count = scope.count
+     @total_pages = [ (@total_count + PER_PAGE - 1) / PER_PAGE, 1 ].max
+-    @orders = all_orders.slice((@page - 1) * PER_PAGE, PER_PAGE) || []
++    @orders = scope.includes(:customer, :order_items)
++                   .offset((@page - 1) * PER_PAGE)
++                   .limit(PER_PAGE)
++                   .to_a
+   end
+ 
+   def show
+-    @order = Order.includes(:customer).find(params[:id])
+-    @items = @order.order_items.order(:id).to_a
++    @order = Order.includes(:customer, order_items: :product).find(params[:id])
++    @items = @order.order_items.sort_by(&:id)
+   end
+ end
+diff -ruN '--exclude=storage' '--exclude=tmp' '--exclude=log' initial_workspace/app/controllers/products_controller.rb reference_solution/app/controllers/products_controller.rb
+--- initial_workspace/app/controllers/products_controller.rb	2026-12-29 21:35:37.235326498 +0800
++++ reference_solution/app/controllers/products_controller.rb	2026-12-29 22:07:45.475760682 +0800
+@@ -4,20 +4,19 @@
+   def index
+     @query = params[:q].to_s
+     @category = params[:category].to_s
+-    products = Product.where(active: true).order(:sku).to_a
+ 
++    scope = Product.where(active: true)
+     if @query.present?
+-      needle = @query.downcase
+-      products = products.select do |product|
+-        product.sku.downcase.include?(needle) || product.name.downcase.include?(needle)
+-      end
++      pattern = "%#{Product.sanitize_sql_like(@query.downcase)}%"
++      scope = scope.where("LOWER(sku) LIKE ? ESCAPE '\\' OR LOWER(name) LIKE ? ESCAPE '\\'", pattern, pattern)
+     end
+     if @category.present?
+-      products = products.select { |product| product.category.casecmp?(@category) }
++      scope = scope.where("LOWER(category) = ?", @category.downcase)
+     end
+ 
+-    @total_count = products.size
+-    @products = products.first(PER_PAGE)
++    @total_count = scope.count
++    @products = scope.order(:sku).limit(PER_PAGE).to_a
++    @reserved = Product.reserved_quantities(@products.map(&:id))
+     @categories = Product.where(active: true).distinct.order(:category).pluck(:category)
+   end
+ end
+diff -ruN '--exclude=storage' '--exclude=tmp' '--exclude=log' initial_workspace/app/models/product.rb reference_solution/app/models/product.rb
+--- initial_workspace/app/models/product.rb	2026-12-29 21:35:05.899633406 +0800
++++ reference_solution/app/models/product.rb	2026-12-29 22:07:45.469760506 +0800
+@@ -3,6 +3,23 @@
+ 
+   has_many :order_items, dependent: :restrict_with_error
+ 
++  def self.reserved_subquery_sql
++    statuses = OPEN_ORDER_STATUSES.map { |status| connection.quote(status) }.join(", ")
++    "COALESCE((SELECT SUM(order_items.quantity) FROM order_items " \
++      "INNER JOIN orders ON orders.id = order_items.order_id " \
++      "WHERE order_items.product_id = products.id AND orders.status IN (#{statuses})), 0)"
++  end
++
++  def self.reserved_quantities(product_ids)
++    ids = Array(product_ids).compact.uniq
++    return {} if ids.empty?
++
++    OrderItem.joins(:order)
++             .where(product_id: ids, orders: { status: OPEN_ORDER_STATUSES })
++             .group(:product_id)
++             .sum(:quantity)
++  end
++
+   def reserved_quantity
+     order_items.joins(:order).where(orders: { status: OPEN_ORDER_STATUSES }).sum(:quantity)
+   end
+@@ -11,8 +28,8 @@
+     stock - reserved_quantity
+   end
+ 
+-  def as_api_json
+-    reserved = reserved_quantity
++  def as_api_json(reserved = nil)
++    reserved = reserved_quantity if reserved.nil?
+     {
+       id: id,
+       sku: sku,
+diff -ruN '--exclude=storage' '--exclude=tmp' '--exclude=log' initial_workspace/app/views/orders/index.html.erb reference_solution/app/views/orders/index.html.erb
+--- initial_workspace/app/views/orders/index.html.erb	2026-12-29 21:36:07.939040399 +0800
++++ reference_solution/app/views/orders/index.html.erb	2026-12-29 22:08:14.242593029 +0800
+@@ -12,7 +12,7 @@
+         <td><a class="row-link" href="/orders/<%= order.id %>"><%= order.number %></a></td>
+         <td data-testid="order-customer"><%= order.customer.name %></td>
+         <td data-testid="order-status"><span class="badge <%= order.status %>"><%= order.status %></span></td>
+-        <td><%= order.order_items.sum(:quantity) %></td>
++        <td><%= order.order_items.sum(&:quantity) %></td>
+         <td data-testid="order-total"><%= money(order.total_cents) %></td>
+         <td class="muted"><%= order.created_at.utc.strftime("%Y-%m-%d %H:%M UTC") %></td>
+       </tr>
+diff -ruN '--exclude=storage' '--exclude=tmp' '--exclude=log' initial_workspace/app/views/products/index.html.erb reference_solution/app/views/products/index.html.erb
+--- initial_workspace/app/views/products/index.html.erb	2026-12-29 21:36:07.985039981 +0800
++++ reference_solution/app/views/products/index.html.erb	2026-12-29 22:08:14.243593058 +0800
+@@ -26,8 +26,9 @@
+         <td><%= product.category %></td>
+         <td><%= money(product.price_cents) %></td>
+         <td><%= product.stock %></td>
+-        <td><%= product.reserved_quantity %></td>
+-        <td><%= product.available_quantity %></td>
++        <% reserved = @reserved.fetch(product.id, 0) %>
++        <td><%= reserved %></td>
++        <td><%= product.stock - reserved %></td>
+       </tr>
+     <% end %>
+   </tbody>
+diff -ruN '--exclude=storage' '--exclude=tmp' '--exclude=log' initial_workspace/db/migrate/20260102000000_add_performance_indexes.rb reference_solution/db/migrate/20260102000000_add_performance_indexes.rb
+--- initial_workspace/db/migrate/20260102000000_add_performance_indexes.rb	1970-01-01 08:00:00.000000000 +0800
++++ reference_solution/db/migrate/20260102000000_add_performance_indexes.rb	2026-12-29 22:08:14.260593540 +0800
+@@ -0,0 +1,13 @@
++class AddPerformanceIndexes < ActiveRecord::Migration[8.0]
++  def change
++    add_index :products, :sku, unique: true
++    add_index :products, [ :active, :sku ]
++    add_index :products, [ :active, :category ]
++    add_index :orders, :customer_id
++    add_index :orders, [ :created_at, :id ]
++    add_index :orders, [ :status, :created_at ]
++    add_index :order_items, :order_id
++    add_index :order_items, :product_id
++    add_index :order_items, [ :order_id, :product_id ]
++  end
++end

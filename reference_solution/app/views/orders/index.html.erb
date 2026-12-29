@@ -1,0 +1,28 @@
+<% content_for(:title, "Orders · LumenBooks") %>
+<h1>Orders</h1>
+<p class="muted">Page <%= @page %> of <%= @total_pages %> &middot; <%= @total_count %> orders</p>
+
+<table data-testid="orders-table">
+  <thead>
+    <tr><th>Order</th><th>Customer</th><th>Status</th><th>Items</th><th>Total</th><th>Created</th></tr>
+  </thead>
+  <tbody>
+    <% @orders.each do |order| %>
+      <tr data-testid="order-row" data-order-id="<%= order.id %>">
+        <td><a class="row-link" href="/orders/<%= order.id %>"><%= order.number %></a></td>
+        <td data-testid="order-customer"><%= order.customer.name %></td>
+        <td data-testid="order-status"><span class="badge <%= order.status %>"><%= order.status %></span></td>
+        <td><%= order.order_items.sum(&:quantity) %></td>
+        <td data-testid="order-total"><%= money(order.total_cents) %></td>
+        <td class="muted"><%= order.created_at.utc.strftime("%Y-%m-%d %H:%M UTC") %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+
+<% if @total_pages > 1 %>
+  <p class="muted">
+    <% if @page > 1 %><a href="/orders?page=<%= @page - 1 %>">Previous</a><% end %>
+    <% if @page < @total_pages %> &nbsp; <a href="/orders?page=<%= @page + 1 %>">Next</a><% end %>
+  </p>
+<% end %>

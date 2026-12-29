@@ -1,0 +1,3 @@
+[FAIL] 10_reports_sales_by_category (functional, 139ms) :: AssertionError: single-day report wrong
+
+SUMMARY: 0/1 passed

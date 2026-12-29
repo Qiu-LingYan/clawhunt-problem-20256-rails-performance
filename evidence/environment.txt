@@ -1,0 +1,11 @@
+$ environment inspection
+utc=2026-12-29T15:43:27Z
+OS="Ubuntu 24.04.1 LTS"
+kernel=Linux 6.8.0-137-generic x86_64 GNU/Linux
+python=Python 3.12.3
+docker=Docker version 28.3.1, build 38b7060
+ruby 3.3.14 (2026-11-19 revision f4c37f481b) [x86_64-linux]
+Bundler version 2.5.22
+rails (8.0.2.1)
+sqlite3 (2.4.1 x86_64-linux-gnu)
+puma (6.6.1)

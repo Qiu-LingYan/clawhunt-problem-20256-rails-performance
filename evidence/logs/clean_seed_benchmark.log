@@ -1,0 +1,26 @@
+$ docker run ... bash bin/bench migrate && SEED_MODE=benchmark bash bin/bench seed benchmark
+2026-12-29T15:43:54Z
+Migrating to AddPerformanceIndexes (20260102000000)
+== 20260102000000 AddPerformanceIndexes: migrating ============================
+-- add_index(:products, :sku, {:unique=>true})
+   -> 0.0075s
+-- add_index(:products, [:active, :sku])
+   -> 0.0004s
+-- add_index(:products, [:active, :category])
+   -> 0.0005s
+-- add_index(:orders, :customer_id)
+   -> 0.0001s
+-- add_index(:orders, [:created_at, :id])
+   -> 0.0002s
+-- add_index(:orders, [:status, :created_at])
+   -> 0.0001s
+-- add_index(:order_items, :order_id)
+   -> 0.0001s
+-- add_index(:order_items, :product_id)
+   -> 0.0015s
+-- add_index(:order_items, [:order_id, :product_id])
+   -> 0.0002s
+== 20260102000000 AddPerformanceIndexes: migrated (0.0130s) ===================
+
+{:products=>4000, :orders=>900, :items=>3600}
+exit_code=0

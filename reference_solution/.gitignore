@@ -1,0 +1,10 @@
+/log/*
+!/log/.keep
+/tmp/*
+!/tmp/.keep
+/storage/*
+!/storage/.keep
+/config/*.key
+/config/credentials.yml.enc
+.env
+*.sqlite3

@@ -1,0 +1,50 @@
+[
+  {
+    "id": "M1_include_inactive_products",
+    "title": "API products includes inactive rows",
+    "only": "01_products_index_contract",
+    "exit_code": 1,
+    "rejected_as_expected": true,
+    "log": "evidence/logs/negative_M1_include_inactive_products.log"
+  },
+  {
+    "id": "M2_ignore_per_page",
+    "title": "Products API ignores per_page limit",
+    "only": "05_products_pagination_and_errors",
+    "exit_code": 1,
+    "rejected_as_expected": true,
+    "log": "evidence/logs/negative_M2_ignore_per_page.log"
+  },
+  {
+    "id": "M3_reserve_cancelled_orders",
+    "title": "Reserved stock wrongly includes cancelled orders",
+    "only": "02_products_reserved_available",
+    "exit_code": 1,
+    "rejected_as_expected": true,
+    "log": "evidence/logs/negative_M3_reserve_cancelled_orders.log"
+  },
+  {
+    "id": "M4_skip_insufficient_stock_check",
+    "title": "Order creation skips insufficient stock validation",
+    "only": "16_order_create_validation_errors",
+    "exit_code": 1,
+    "rejected_as_expected": true,
+    "log": "evidence/logs/negative_M4_skip_insufficient_stock_check.log"
+  },
+  {
+    "id": "M5_report_ignores_date_range",
+    "title": "Sales report ignores requested date range",
+    "only": "10_reports_sales_by_category",
+    "exit_code": 1,
+    "rejected_as_expected": true,
+    "log": "evidence/logs/negative_M5_report_ignores_date_range.log"
+  },
+  {
+    "id": "M6_remove_sql_count_middleware",
+    "title": "SqlCountMiddleware removed to hide SQL count",
+    "only": "29_perf_dashboard",
+    "exit_code": 1,
+    "rejected_as_expected": true,
+    "log": "evidence/logs/negative_M6_remove_sql_count_middleware.log"
+  }
+]

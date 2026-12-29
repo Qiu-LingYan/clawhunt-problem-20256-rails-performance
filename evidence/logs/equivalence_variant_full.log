@@ -1,0 +1,38 @@
+[PASS] 01_products_index_contract (functional, 426ms)
+[PASS] 02_products_reserved_available (functional, 77ms)
+[PASS] 03_products_filters_query_category (functional, 159ms)
+[PASS] 04_products_in_stock_filter (functional, 95ms)
+[PASS] 05_products_pagination_and_errors (functional, 423ms)
+[PASS] 06_products_show_and_404 (functional, 173ms)
+[PASS] 07_orders_index_contract (functional, 199ms)
+[PASS] 08_orders_filters_and_errors (functional, 351ms)
+[PASS] 09_orders_show_detail_and_404 (functional, 34ms)
+[PASS] 10_reports_sales_by_category (functional, 65ms)
+[PASS] 11_reports_validation_errors (functional, 28ms)
+[PASS] 12_dashboard_html_stats (functional, 201ms)
+[PASS] 13_products_html_search_and_rows (functional, 131ms)
+[PASS] 14_orders_html_list_and_detail (functional, 134ms)
+[PASS] 15_order_detail_html_render (functional, 38ms)
+[PASS] 16_order_create_validation_errors (validation, 138ms)
+[PASS] 17_malformed_json_and_health (validation, 46ms)
+[PASS] 18_error_envelopes_and_content_types (validation, 29ms)
+[PASS] 19_order_create_persists_and_reserves (mutation, 162ms)
+[PASS] 20_order_status_transitions_and_cancel (mutation, 155ms)
+[PASS] 21_api_create_visible_on_orders_page (linkage, 45ms)
+[PASS] 22_api_create_updates_products_page (linkage, 82ms)
+[PASS] 23_api_status_reflected_on_order_page (linkage, 41ms)
+[PASS] 24_paid_order_updates_dashboard_and_report (linkage, 138ms)
+    PERF /api/products?per_page=20 p95=39.8ms sql<=3 bytes=3115
+[PASS] 25_perf_products_list (performance, 687ms)
+    PERF /api/products?per_page=20&in_stock=true p95=70.5ms sql<=3 bytes=3117
+[PASS] 26_perf_products_in_stock (performance, 312ms)
+    PERF /api/orders?per_page=20&status=paid&from=2026-02-01&to=2026-04-30&q=synthetic p95=44.6ms sql<=3 bytes=4218
+[PASS] 27_perf_orders_filtered (performance, 312ms)
+    PERF /api/reports/sales_by_category?from=2026-01-01&to=2026-06-30 p95=122.3ms sql<=1 bytes=563
+[PASS] 28_perf_sales_report (performance, 277ms)
+    PERF / p95=48.4ms sql<=5 bytes=5139
+[PASS] 29_perf_dashboard (performance, 449ms)
+    PERF /products?q=synthetic&category=Fiction p95=39.4ms sql<=4 bytes=9382
+[PASS] 30_perf_products_html (performance, 250ms)
+
+SUMMARY: 30/30 passed
